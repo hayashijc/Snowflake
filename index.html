@@ -105,10 +105,10 @@
           const n=chapter.index+1;
           return `<div class="chapter-item"><a class="chapter-link" href="#chapter-${n}">${n}. ${escapeHtml(chapter.title)}</a><div class="section-links">${chapter.sections.map((section,j)=>{const heading=section.heading.replace(/^\d+(?:\.\d+)*\s*/, '');return `<a class="section-link" href="#section-${n}-${j+1}">${n}.${j+1} ${escapeHtml(heading)}</a>`}).join('')}</div></div>`;
         }).join('');
-        groupMarkup+=`<div class="group"><button class="group-toggle" aria-expanded="true">⌄　${escapeHtml(group)}</button><div class="group-list">${items}</div></div>`;
+        groupMarkup+=`<div class="group"><button class="group-toggle" aria-expanded="true"><span class="toggle-icon">⌄</span>　${escapeHtml(group)}</button><div class="group-list">${items}</div></div>`;
       });
       toc.innerHTML=groupMarkup;
-      toc.querySelectorAll('.group-toggle').forEach(button=>button.addEventListener('click',()=>{const list=button.nextElementSibling,open=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!open));button.firstChild.textContent=open?'›　':'⌄　';list.hidden=open}));
+      toc.querySelectorAll('.group-toggle').forEach(button=>button.addEventListener('click',()=>{const list=button.nextElementSibling,icon=button.querySelector('.toggle-icon'),open=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!open));icon.textContent=open?'›':'⌄';list.hidden=open}));
       root.innerHTML=chapters.map(renderChapter).join('');
       const navLinks=[...document.querySelectorAll('.chapter-link')];
       const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)navLinks.forEach(a=>a.classList.toggle('active',a.hash==='#'+entry.target.id))}),{rootMargin:'-15% 0px -75%'});
@@ -120,8 +120,8 @@
     }
   }
   loadNotes();
-  document.getElementById('expandAll').onclick=()=>document.querySelectorAll('.group-toggle').forEach(b=>{b.setAttribute('aria-expanded','true');b.firstChild.textContent='⌄　';b.nextElementSibling.hidden=false});
-  document.getElementById('collapseAll').onclick=()=>document.querySelectorAll('.group-toggle').forEach(b=>{b.setAttribute('aria-expanded','false');b.firstChild.textContent='›　';b.nextElementSibling.hidden=true});
+  document.getElementById('expandAll').onclick=()=>document.querySelectorAll('.group-toggle').forEach(b=>{b.setAttribute('aria-expanded','true');b.querySelector('.toggle-icon').textContent='⌄';b.nextElementSibling.hidden=false});
+  document.getElementById('collapseAll').onclick=()=>document.querySelectorAll('.group-toggle').forEach(b=>{b.setAttribute('aria-expanded','false');b.querySelector('.toggle-icon').textContent='›';b.nextElementSibling.hidden=true});
   </script>
 </body>
 </html>
