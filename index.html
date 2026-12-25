@@ -76,7 +76,7 @@
   }
   function parseChapter(markdown, index) {
     const lines = markdown.replace(/^\uFEFF/,'').split(/\r?\n/);
-    const title = (lines.find(line=>line.startsWith('# '))||`# Chapter ${index+1}`).slice(2).trim();
+    const title = (lines.find(line=>line.startsWith('# '))||`# Chapter ${index+1}`).slice(2).trim().replace(/^\d+\.\s*/, '');
     const group = (lines.find(line=>/^>\s*分類：/.test(line))||'> 分類：Snowflake').replace(/^>\s*分類：/,'').trim();
     const summary = lines.find(line=>line.startsWith('> ') && !line.startsWith('> 分類：'))?.replace(/^>\s*/,'').trim()||'';
     const sections = [];
