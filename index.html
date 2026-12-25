@@ -95,7 +95,7 @@
   async function loadNotes() {
     try {
       const chapters = await Promise.all(chapterFiles.map(async (file,index) => {
-        const response = await fetch(file);
+        const response = await fetch(file,{cache:'no-store'});
         if (!response.ok) throw new Error(`${file}: ${response.status}`);
         return parseChapter(await response.text(),index);
       }));
