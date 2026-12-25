@@ -31,143 +31,95 @@
     </main>
   </div>
   <script>
-  const chapters=[
-  {group:'Ⅰ. Snowflake の基礎と構造',title:'Snowflake への接続：Snowsight・SnowSQL・コネクター',summary:'利用者、アプリケーション、運用スクリプトが Snowflake に接続する入口を整理する。',sections:[
-  ['接続手段の役割',`<p><b>Snowsight</b> はブラウザー上の操作環境、<b>SnowSQL</b> はコマンドラインクライアント、<b>コネクター</b> はアプリケーションや他システムとの接続部品です。入口が異なっても、接続先アカウントと認証、ロール、実行ウェアハウスを正しく指定する必要があります。</p><div class="table-wrap"><table><tr><th>手段</th><th>使う場面</th><th>設計時に見る点</th></tr><tr><td>Snowsight</td><td>SQL の試行、管理、結果の確認</td><td>利用者のロールと既定のコンテキスト</td></tr><tr><td>SnowSQL</td><td>CLI、定型スクリプト、バッチ</td><td>認証情報の安全な保管、終了コードとログ</td></tr><tr><td>コネクター</td><td>アプリケーション連携、ETL/BI 接続</td><td>ドライバー、認証方式、接続プール</td></tr></table></div>`],
-  ['セッションのコンテキスト',`<p>SQL の実行時には、現在のロール、ウェアハウス、データベース、スキーマが解決に使われます。明示して確認すると、誤った環境へオブジェクトを作る事故を減らせます。</p><pre><code>USE ROLE ANALYST_ROLE;
-USE WAREHOUSE ANALYTICS_WH;
-USE DATABASE SALES_DB;
-USE SCHEMA REPORTING;
-
-SELECT CURRENT_ROLE(), CURRENT_WAREHOUSE(), CURRENT_DATABASE(), CURRENT_SCHEMA();</code></pre><div class="callout"><b>覚え方:</b> ロールは「何ができるか」、ウェアハウスは「どの計算資源を使うか」、データベースとスキーマは「どの名前空間を使うか」を決める。</div>`],
-  ['認証と接続の基本チェック',`<ul><li>接続先のアカウント識別子・リージョンが正しい。</li><li>組織の認証方式（SSO、キーペア等）に沿っている。</li><li>必要なロールとウェアハウスを利用できる。</li><li>アプリ側では接続失敗、再試行、タイムアウトを記録する。</li></ul>`]
-  ],url:'https://docs.snowflake.com/ja/guides#connect-to-snowflake'},
-  {group:'Ⅰ. Snowflake の基礎と構造',title:'アーキテクチャ：ストレージ・コンピュート・クラウドサービス',summary:'データ保存と SQL 処理を分けて考えることで、Snowflake の拡張方法を理解する。',sections:[
-  ['3 層の役割',`<p><b>ストレージ層</b>はテーブルデータを保持し、<b>コンピュート層</b>は仮想ウェアハウスでクエリや DML を実行し、<b>クラウドサービス層</b>は認証、メタデータ、最適化、アクセス制御などを支えます。</p><div class="callout">ストレージとコンピュートが分離されているため、データを共有したままワークロードごとにウェアハウスを分けられます。ただし、分離は無制限の無料処理を意味しません。ウェアハウス稼働時間やストレージ保持を管理します。</div>`],
-  ['仮想ウェアハウスの位置づけ',`<p>ウェアハウスは CPU、メモリ、一時領域などを提供する計算クラスターです。SELECT のほか、INSERT / UPDATE / DELETE や COPY のロード処理でも使われます。テーブルがデータを保持し、ウェアハウスが処理を実行する、という分担を覚えます。</p>`],
-  ['マイクロパーティションと列指向',`<p>Snowflake の標準テーブルは自動的にマイクロパーティションへ整理され、列指向で保存されます。クエリで必要な列だけを読み、条件により対象パーティションを絞れることが分析処理に役立ちます。物理配置を手作業で割り当てる前に、クエリプロファイルや pruning の状況を確認します。</p><div class="callout warn"><b>注意:</b> すべてのクエリが自動的に高速になるわけではありません。大きなスキャン、結合の膨張、同時実行によるキュー待ちなど、遅さの原因を分けて調べます。</div>`]
-  ],url:'https://docs.snowflake.com/ja/user-guide/warehouses'},
-  {group:'Ⅰ. Snowflake の基礎と構造',title:'ウェアハウス設計：サイズ・同時実行・自動停止',summary:'クエリの遅さと待ち行列、費用の関係を見て適切な計算資源を選ぶ。',sections:[
-  ['サイズ変更とクラスター追加',`<div class="table-wrap"><table><tr><th>選択肢</th><th>主に対応する課題</th><th>見るべき兆候</th></tr><tr><td>サイズを上げる</td><td>個々のクエリに必要な計算能力</td><td>クエリは動いているが実行処理に時間がかかる</td></tr><tr><td>マルチクラスター</td><td>同時実行時の処理能力・待ち行列</td><td>複数クエリがキューに並ぶ</td></tr><tr><td>SQL/データ設計を見直す</td><td>不要な読み取りや重複計算</td><td>スキャンや結合が過剰</td></tr></table></div><p>サイズ拡大とクラスター追加は同じ解決策ではありません。単一クエリの計算能力と、同時に処理できる数のどちらが不足しているかを切り分けます。</p>`],
-  ['稼働制御と費用',`<p>自動一時停止はアイドル時間の消費を抑え、自動再開は利用時の復帰を助けます。短い停止時間は費用を抑えやすい一方、頻繁な再開が利用者の待ち時間につながることがあります。代表的なワークロードで停止時間、再開回数、クエリ遅延を測ります。</p><pre><code>CREATE WAREHOUSE ANALYTICS_WH
-  WAREHOUSE_SIZE = 'MEDIUM'
-  AUTO_SUSPEND = 60
-  AUTO_RESUME = TRUE
-  INITIALLY_SUSPENDED = TRUE;</code></pre><p>数値は構文例であり、推奨値ではありません。SLA、同時実行、費用上限を基準に調整します。</p>`],
-  ['性能の観察ポイント',`<ul><li>Query History で実行時間、キュー待ち、利用ウェアハウスを確認する。</li><li>Query Profile でスキャン、結合、集約など重い演算を特定する。</li><li>変更前後の条件をそろえ、キャッシュ状態も考慮して比較する。</li><li>短縮時間だけでなく、消費クレジットと稼働時間を見る。</li></ul>`]
-  ],url:'https://docs.snowflake.com/ja/user-guide/warehouses'},
-  {group:'Ⅰ. Snowflake の基礎と構造',title:'データベース・スキーマ・テーブル・ビュー',summary:'オブジェクトの階層と、データ保持・参照・公開のための選択肢を整理する。',sections:[
-  ['名前空間の階層',`<p>データベースは大きな論理領域、スキーマはその中でテーブルやビューなどを整理する領域です。完全修飾名 <code>database.schema.object</code> を使うと、現在のセッション設定に依存しない参照ができます。</p><pre><code>SELECT order_id, order_total
-FROM SALES_DB.CURATED.ORDERS
-WHERE order_date >= '2026-01-01';</code></pre>`],
-  ['テーブルとビュー',`<div class="table-wrap"><table><tr><th>種類</th><th>保持するもの</th><th>考え方</th></tr><tr><td>テーブル</td><td>データ</td><td>粒度、重複、更新方法、保持を定義する</td></tr><tr><td>ビュー</td><td>SELECT 定義</td><td>ロジック再利用、利用者向け論理層</td></tr><tr><td>セキュアビュー</td><td>制御された参照定義</td><td>共有境界やデータ保護を考慮する</td></tr><tr><td>マテリアライズドビュー</td><td>クエリ結果を保持</td><td>性能効果と維持コストを比較する</td></tr></table></div><p>テーブル設計では、1 行が何を表すかという「粒度」を最初に決めます。たとえば注文ヘッダーと注文項目は別粒度です。キー、NULL、重複、更新頻度を決めないままロードすると、後段の集計・共有で不整合が起きやすくなります。</p>`],
-  ['テーブルの寿命とクローン',`<p>Permanent、Transient、Temporary テーブルはデータの寿命や保護要件に応じて選びます。Zero-copy cloning は複製時に全データを即座に物理コピーする方式とは異なるため、開発・検証用の複製に便利です。ただし、保持期間や変更後のストレージ利用は理解して使います。</p>`]
-  ],url:'https://docs.snowflake.com/ja/guides#snowflake-table-and-view-basics'},
-  {group:'Ⅰ. Snowflake の基礎と構造',title:'ロールとアクセス制御：権限をどう渡すか',summary:'Role を中心に最小権限でアクセスを組み立て、読めない原因を切り分ける。',sections:[
-  ['Role と Privilege',`<p>Privilege はオブジェクトに対する操作権限、Role は権限をまとめてユーザーへ割り当てる単位です。典型的には、Role に権限を付与し、その Role をユーザーへ付与します。ユーザー個人へ場当たり的に権限を追加するより、職務ごとの Role で管理すると棚卸ししやすくなります。</p>`],
-  ['階層ごとの権限',`<p>テーブルを参照するには、テーブルの SELECT だけでなく、親のデータベース・スキーマを使う権限も必要です。ウェアハウスを実行する権限も別に確認します。</p><pre><code>GRANT USAGE ON DATABASE SALES_DB TO ROLE ANALYST_ROLE;
-GRANT USAGE ON SCHEMA SALES_DB.REPORTING TO ROLE ANALYST_ROLE;
-GRANT SELECT ON ALL TABLES IN SCHEMA SALES_DB.REPORTING TO ROLE ANALYST_ROLE;
-GRANT USAGE ON WAREHOUSE ANALYTICS_WH TO ROLE ANALYST_ROLE;</code></pre><div class="callout warn">本番環境では、広範な一括付与を使う前に対象範囲と将来作成されるオブジェクトへの適用要件を確認します。</div>`],
-  ['権限エラーの確認順',`<ol><li>現在のロールとその継承関係を確認する。</li><li>対象オブジェクトの完全修飾名を確認する。</li><li>Database、Schema、Table の各階層の権限を確認する。</li><li>ウェアハウスの USAGE と実行状態を確認する。</li><li>必要最小限の権限だけを追加し、再確認する。</li></ol>`]
-  ],url:'https://docs.snowflake.com/ja/user-guide/security-access-control-overview'},
-  {group:'Ⅱ. データの取り込み',title:'Stage と File Format：ファイルロードの準備',summary:'ファイル置き場、認証、形式定義を分けて考え、再現可能なロードを準備する。',sections:[
-  ['Stage の役割',`<p>Stage はロードやアンロードに使うファイルの置き場を表すオブジェクトです。Snowflake 内部の Stage とクラウドストレージを参照する外部 Stage があり、アクセス方法・認証・運用責任が異なります。</p><ul><li>Internal Stage: ファイルを Snowflake 管理のストレージへ置く。</li><li>External Stage: S3、Azure、Google Cloud Storage などを参照する。</li><li>Named Stage: 接続先や設定を名前付きオブジェクトとして再利用する。</li></ul>`],
-  ['File Format の役割',`<p>CSV の区切り文字、ヘッダー行、引用符、NULL 表現、JSON などの形式を File Format として定義できます。フォーマットをロード SQL から分離しておくと、設定を再利用し、レビューしやすくなります。</p><pre><code>CREATE FILE FORMAT orders_csv
-  TYPE = CSV
-  SKIP_HEADER = 1
-  FIELD_OPTIONALLY_ENCLOSED_BY = '"';</code></pre>`],
-  ['ロード前の検査',`<ul><li>文字コード、圧縮、区切り、ヘッダー、日付・数値表現を確認する。</li><li>ファイル内の列順とテーブル列の対応を確認する。</li><li>Stage の読み取り権限と外部ストレージ連携の設定を確認する。</li><li>対象ファイル一覧と期待件数を記録し、取り込み後に照合する。</li></ul>`]
-  ],url:'https://docs.snowflake.com/ja/user-guide/data-load-overview'},
-  {group:'Ⅱ. データの取り込み',title:'COPY INTO：一括ロードとエラー処理',summary:'バッチロードの制御、ロード履歴、エラー時の扱いを理解する。',sections:[
-  ['基本のロード',`<p><code>COPY INTO &lt;table&gt;</code> は Stage 上のファイルをテーブルへロードします。ロード対象と File Format を明示し、結果セットに含まれるロード状態・件数・エラーを確認します。</p><pre><code>COPY INTO RAW_DB.INGEST.ORDERS_RAW
-FROM @orders_stage
-FILE_FORMAT = (FORMAT_NAME = orders_csv)
-ON_ERROR = 'ABORT_STATEMENT';</code></pre><p>大規模ロードでは COPY を実行するウェアハウスのサイズと並列性も考慮します。</p>`],
-  ['変換とエラー方針',`<p>ロード時に列の並べ替え、省略、キャストなどの基本変換を行える場合があります。複雑な業務変換を COPY に詰め込むより、ロード後の変換層として分けた方が調査しやすいことがあります。</p><div class="table-wrap"><table><tr><th>方針</th><th>意味</th><th>注意点</th></tr><tr><td>ABORT_STATEMENT</td><td>不正データでステートメントを失敗させる</td><td>原因を解消して再実行する流れが必要</td></tr><tr><td>継続を許す設定</td><td>条件に応じて有効なデータを処理する</td><td>拒否行・件数を監視しないと欠損を見逃す</td></tr></table></div>`],
-  ['重複・再実行を考える',`<p>ロード履歴は同じファイルの再ロード制御に関係しますが、運用側でもファイル識別、再送ルール、業務キーによる重複検証を行います。「COPY が成功した」ことと「期待するデータが一度ずつ取り込まれた」ことは別の検証です。</p><ol><li>対象ファイル一覧を記録する。</li><li>ロード結果と拒否行を確認する。</li><li>行数・日付範囲・業務キーの重複を検査する。</li><li>修正後に再実行し、二重取り込みの有無を確認する。</li></ol>`]
-  ],url:'https://docs.snowflake.com/ja/user-guide/data-load-bulk'},
-  {group:'Ⅱ. データの取り込み',title:'Snowpipe と Snowpipe Streaming：継続的な取り込み',summary:'ファイル到着型と行送信型を比較し、遅延要件に合う方式を選ぶ。',sections:[
-  ['Snowpipe の流れ',`<p>Snowpipe は Stage に到着したファイルを継続的にロードする機能です。Pipe は COPY INTO 定義を保持し、クラウド通知や REST API などを起点としてロードを開始します。Snowflake が管理するサーバーレスコンピュートを利用するため、利用者がロード用ウェアハウスのサイズを管理する方式とは異なります。</p><ol><li>ファイルを Stage に置く。</li><li>到着イベントまたは API でロードを知らせる。</li><li>Pipe が定義済み COPY を実行する。</li><li>ロード履歴とエラーを確認する。</li></ol>`],
-  ['方式の選び分け',`<div class="table-wrap"><table><tr><th>方式</th><th>入力単位</th><th>候補となる要件</th><th>主な検討点</th></tr><tr><td>一括 COPY</td><td>ファイル群</td><td>定時バッチ、履歴データ</td><td>実行窓、Warehouse、再処理</td></tr><tr><td>Snowpipe</td><td>Stage 上のファイル</td><td>日中も到着するファイル</td><td>通知、ファイルサイズ、遅延</td></tr><tr><td>Snowpipe Streaming</td><td>行データ</td><td>ファイルを介さない低遅延送信</td><td>SDK/API とクライアント運用</td></tr></table></div>`],
-  ['費用・品質・再送',`<p>Snowpipe は処理量に応じた費用と、イベント・ファイルサイズ・COPY 定義に依存する取り込み時間を持ちます。細かすぎるファイルを大量に生成すると効率に影響する場合があります。ファイルの再送や同名ファイルの扱い、失敗通知、遅延監視、ロード後の件数検証を設計します。</p>`]
-  ],url:'https://docs.snowflake.com/ja/user-guide/data-load-snowpipe-intro'},
-  {group:'Ⅱ. データの取り込み',title:'データのアンロードと外部連携',summary:'Snowflake からファイルへ出力する場面と、出力後の責任範囲を整理する。',sections:[
-  ['アンロードの考え方',`<p>データを外部システムへ渡す、アーカイブする、別環境へ連携するといった場合に、COPY INTO &lt;location&gt; で Stage へ出力できます。ファイル形式、圧縮、分割、出力先、アクセス権、データ機密度を指定します。</p>`],
-  ['出力設計チェック',`<ul><li>必要な列・行だけを出力し、機密データを含めない。</li><li>出力ファイル形式と文字コードを受け手と合意する。</li><li>出力先の暗号化・アクセス制御・有効期限を確認する。</li><li>再実行時に既存ファイルをどう扱うか決める。</li><li>件数、スキーマ、完了マーカーなどで受け渡し完了を確認する。</li></ul><div class="callout">ファイルを出力した後の配布・保管・削除は、Snowflake 内部の権限だけでは制御できない場合があります。外部ストレージ側の責任境界も確認します。</div>`],
-  ['連携方法の選択',`<p>定期ファイル連携、コネクター、データ共有、アプリケーション API など、受け手の運用に合う手段を選びます。頻度、遅延、データ量、再送、個人情報の扱いを比較し、ファイル出力を常に前提にしないことも大切です。</p>`]
-  ],url:'https://docs.snowflake.com/ja/user-guide/data-unload-overview'},
-  {group:'Ⅲ. データの操作と復元',title:'SQL による検索・加工とクエリ調査',summary:'データを読む基本と、遅いクエリを実行計画から調査する順序を学ぶ。',sections:[
-  ['分析 SQL の基本',`<p>SELECT で必要な列を選び、WHERE で対象行を絞り、JOIN で関連テーブルを結び、GROUP BY で集計します。列を絞ることは可読性だけでなく、不要な読み取りを避ける上でも重要です。</p><pre><code>SELECT customer_id, SUM(order_total) AS revenue
-FROM CURATED.ORDERS
-WHERE order_date >= '2026-01-01'
-GROUP BY customer_id
-ORDER BY revenue DESC;</code></pre>`],
-  ['遅さの切り分け',`<ol><li>Query History で Query ID と実行・待機時間を確認する。</li><li>Query Profile で大きなスキャン、結合、集約のノードを見る。</li><li>絞り込み条件、結合キー、データ重複、不要列を見直す。</li><li>ウェアハウスのキュー待ちと個別クエリの処理時間を分ける。</li><li>同等の条件で変更前後を測り、費用も比較する。</li></ol>`],
-  ['結果を使い回す仕組み',`<p>ビューはクエリ定義を再利用し、マテリアライズドビューは対象となる結果の保持を通じて読み取り性能を考慮します。動的テーブルはクエリ定義に従う継続的な変換、Streams and Tasks は変更検出と処理手順の制御に使えます。更新頻度、許容遅延、コスト、保守性で比較します。</p>`]
-  ],url:'https://docs.snowflake.com/ja/guides#queries'},
-  {group:'Ⅲ. データの操作と復元',title:'Zero-Copy Cloning・Time Travel・Fail-safe',summary:'複製、過去状態へのアクセス、追加復旧保護を目的別に整理する。',sections:[
-  ['Zero-copy cloning',`<p>Clone はテーブル、スキーマ、データベースなどの開発・検証用コピーを素早く準備する用途に役立ちます。最初からデータ全体を独立コピーする考え方と異なり、変更が生じた後のストレージ利用や保持の挙動を理解して使用します。クローン先の権限・環境変数・外部連携も確認します。</p>`],
-  ['Time Travel と Fail-safe',`<div class="table-wrap"><table><tr><th>機能</th><th>役割のイメージ</th><th>設計で確認すること</th></tr><tr><td>Time Travel</td><td>保持設定内の過去状態を参照・復元</td><td>保持期間、対象オブジェクト、復旧権限</td></tr><tr><td>Fail-safe</td><td>Time Travel 後の追加的な復旧保護</td><td>対象と復旧プロセス、可用性要件</td></tr><tr><td>Replication / Failover</td><td>継続性・リージョン障害への備え</td><td>RPO/RTO、切替、演習</td></tr></table></div><p>これらは同じ機能の別名ではありません。誤操作から戻したいのか、リージョン障害に備えたいのかという復旧シナリオから選びます。</p>`],
-  ['復旧訓練',`<p>どのデータを誰が承認して復旧するか、許容できるデータ損失と復旧時間、復旧後の検証方法を文書化します。定期的にテスト環境で手順を試し、実際に復元できることを確認します。</p>`]
-  ],url:'https://docs.snowflake.com/ja/user-guide/data-time-travel'},
-  {group:'Ⅳ. データ変更の追跡と自動処理',title:'Streams：変更データキャプチャ (CDC)',summary:'Stream のオフセットと変更差分を理解し、変更データを安全に消費する。',sections:[
-  ['Stream が提供するもの',`<p>Stream はソーステーブルへの INSERT、UPDATE、DELETE などの変更について、あるトランザクション時点の間に変化した行をクエリ可能にします。Stream 自体が変更行の独立コピーを永続保持するテーブルではなく、変更追跡のオフセットを持つオブジェクトとして捉えます。</p><pre><code>CREATE STREAM orders_stream ON TABLE raw_orders;
-
-SELECT * FROM orders_stream;</code></pre>`],
-  ['消費とオフセット',`<p>Stream を通常の SELECT で見るだけではオフセットは進みません。Stream を参照する DML がコミットされると、そのトランザクションで差分が消費されます。複数の独立コンシューマーが必要な場合、1 つの Stream を競合利用させるより、用途ごとの Stream を設計します。</p>`],
-  ['陳腐化とスキーマ変更',`<ul><li>Stream の未消費期間とソース側の保持条件を監視する。</li><li>ソースの DROP / CREATE や非互換スキーマ変更の影響を事前に確認する。</li><li>Stream の変更を読む処理が失敗した場合の再実行方法を決める。</li><li>変更追跡による保持期間延長がストレージ費用に関わる点を把握する。</li></ul>`]
-  ],url:'https://docs.snowflake.com/ja/user-guide/streams-intro'},
-  {group:'Ⅳ. データ変更の追跡と自動処理',title:'Tasks・タスクグラフ・動的テーブル',summary:'定時実行、イベント起動、依存関係のある処理を使い分ける。',sections:[
-  ['Task の実行方式',`<p>Task は SQL や対応するストアドプロシージャをスケジュールに従って実行したり、Stream に変更データがある場合などの条件で実行したりします。複数 Task を連結するタスクグラフでは、依存関係、並列実行、失敗時の扱いを設計できます。</p><pre><code>CREATE TASK process_orders
-  WAREHOUSE = ETL_WH
-  WHEN SYSTEM$STREAM_HAS_DATA('ORDERS_STREAM')
-AS
-  INSERT INTO CURATED_ORDERS
-  SELECT order_id, status, updated_at
-  FROM ORDERS_STREAM;</code></pre><p>これは形を示す例です。更新や削除を反映する処理では MERGE などを検討し、重複実行しても同じ結果になるよう設計します。</p>`],
-  ['Stream + Task の処理フロー',`<ol><li>データロードがステージングテーブルへ変更を入れる。</li><li>Stream が変更差分を表す。</li><li>Task が Stream のデータ有無を条件に実行する。</li><li>DML をコミットし、処理済みオフセットを進める。</li><li>実行履歴・失敗・処理件数を監視する。</li></ol>`],
-  ['Task と動的テーブルの使い分け',`<p>SQL で表せる依存クエリの結果を宣言的に継続更新したい場合は動的テーブルを検討します。処理順、分岐、外部処理、ストアドプロシージャなど細かな制御が要るなら Tasks が合う場合があります。単純な参照ロジックで十分ならビューの方が簡潔です。</p><div class="callout warn"><b>運用チェック:</b> Task の状態、有効化、所有ロールの権限、ウェアハウス、実行履歴、連続失敗時の通知を確認します。</div>`]
-  ],url:'https://docs.snowflake.com/ja/user-guide/data-pipelines-intro'},
-  {group:'Ⅴ. データ形式と活用',title:'データ型と半構造化データ',summary:'型の意味を維持し、JSON などの可変構造を安全に分析する。',sections:[
-  ['型選択の原則',`<p>数値、文字列、論理値、日付・時刻、地理空間など、値の意味に合う型を選びます。金額には必要な精度を持つ数値型、時刻にはタイムゾーンの扱いを明確にする型を検討します。型変換で NULL 化・切り捨て・精度損失が起きないか確認します。</p>`],
-  ['VARIANT と JSON',`<p>半構造化データでは、JSON オブジェクトを VARIANT として扱い、キー・配列要素を参照できます。まず元の形を保って取り込み、安定して使う属性を検証・型変換して分析用テーブルへ展開する方法が一般的です。</p><pre><code>SELECT
-  payload:customer.id::STRING AS customer_id,
-  payload:order.total::NUMBER(12,2) AS order_total
-FROM RAW_EVENTS;</code></pre>`],
-  ['配列の展開と品質',`<p>配列を行へ展開する場合は <code>FLATTEN</code> を検討します。配列要素数に応じて行数が増えるため、元レコードのキーを残し、展開前後の件数や NULL・欠落キーをチェックします。Parquet など列指向ファイルを読む際も、スキーマと型変換を確認します。</p>`]
-  ],url:'https://docs.snowflake.com/ja/sql-reference-data-types'},
-  {group:'Ⅴ. データ形式と活用',title:'データ活用：ML 関数・AI とデータ製品',summary:'SQL 分析からマネージド機能、データ製品まで利用範囲を整理する。',sections:[
-  ['SQL 分析から機械学習へ',`<p>まず SQL で対象データの定義、品質、アクセス範囲を確認します。そのうえで要件に応じて Snowflake の AI / ML 機能や外部ツール連携を検討します。モデル入力に使うデータの機密度、目的、出力検証、利用権限を明確にします。</p>`],
-  ['機能選定の視点',`<ul><li>必要な分析タスクとデータ量は何か。</li><li>結果をどの程度説明・検証する必要があるか。</li><li>データを Snowflake の外へ移す必要があるか。</li><li>利用するロール、コスト、レイテンシ、運用責任は明確か。</li></ul><div class="callout">AI / ML の出力は業務上の正しさを自動で保証しません。入力データ、評価方法、利用者の判断プロセスを含めて設計します。</div>`],
-  ['データ製品という考え方',`<p>共有可能なデータセットは、列の意味、更新頻度、品質基準、所有者、利用条件を備えたデータ製品として扱うと再利用しやすくなります。カタログやリストへ公開する前に、利用者がデータを正しく解釈できる説明を用意します。</p>`]
-  ],url:'https://docs.snowflake.com/ja/guides'},
-  {group:'Ⅴ. データ形式と活用',title:'アラート・通知・組織とアカウント',summary:'監視結果を運用行動につなげ、環境・責任の境界を明確にする。',sections:[
-  ['アラートと通知',`<p>データ条件や処理状況に基づくアラートを設けると、異常や対応が必要な状態を知らせられます。閾値は業務影響と通常の変動を考慮して選び、通知先、当番、一次対応、エスカレーションを決めます。</p><ul><li>何を検出するか（遅延、欠損、閾値超過、失敗など）。</li><li>誤検知・通知過多をどう抑えるか。</li><li>通知後に誰が何を確認するか。</li><li>監視自体が停止した場合をどう検知するか。</li></ul>`],
-  ['組織とアカウント',`<p>組織は複数の Snowflake アカウントを管理する上位の単位です。アカウント識別子、リージョン、環境（開発・検証・本番）、管理ロールの関係を文書化すると、接続先の取り違えや権限の混在を防げます。</p>`],
-  ['環境分離のメモ',`<p>環境ごとにアカウントを分ける場合は、データ移送・複製、シークレット、ネットワーク許可、デプロイ手順も合わせて管理します。開発用の強い権限を本番ユーザーへそのまま付与しないよう、ロール設計を環境単位でレビューします。</p>`]
-  ],url:'https://docs.snowflake.com/ja/guides'},
-  {group:'Ⅵ. データの保護と共有',title:'セキュリティ・ガバナンス・プライバシー',summary:'認証、権限、分類、ポリシーを組み合わせてデータの利用境界を設計する。',sections:[
-  ['セキュリティの層',`<ul><li><b>認証:</b> 利用者・サービスの身元を確認する。</li><li><b>アクセス制御:</b> Role と Privilege で操作範囲を定める。</li><li><b>ネットワーク:</b> 接続経路や許可元を制御する。</li><li><b>暗号化:</b> 保存中・転送中の保護要件を満たす。</li><li><b>監査:</b> 利用状況と管理変更を追跡する。</li></ul><p>いずれか一つの機能だけで安全性が完成するわけではありません。データ、ユーザー、接続、運用手順を横断して見直します。</p>`],
-  ['ガバナンスとデータ系統',`<p>分類はデータの機密度・意味を整理し、系統はデータがどこから来てどこで使われるかを把握する助けになります。アクセスポリシーやマスキング・行制御を適用する際は、開発用データ、共有ビュー、下流テーブルへの影響も確認します。</p>`],
-  ['最小権限とレビュー',`<ol><li>データ所有者と利用目的を明らかにする。</li><li>利用者の役割ごとに必要な操作を列挙する。</li><li>最小権限の Role とポリシーへ落とし込む。</li><li>期待する利用者・拒否される利用者の両方で確認する。</li><li>定期棚卸しと退職・異動時の取消手順を用意する。</li></ol>`]
-  ],url:'https://docs.snowflake.com/ja/guides#security'},
-  {group:'Ⅵ. データの保護と共有',title:'データ共有・リスト・Marketplace',summary:'データをコピーせず提供する方法と、提供者・利用者の確認事項を学ぶ。',sections:[
-  ['共有方法',`<p>Snowflake は他のアカウントとの直接共有や、リストを通じたデータ製品の提供・発見をサポートします。公開範囲や配布方法に合わせて、直接共有、プライベートリスト、Marketplace などを選びます。</p><div class="table-wrap"><table><tr><th>形</th><th>用途の例</th><th>確認事項</th></tr><tr><td>直接共有</td><td>特定の利用者へデータを渡す</td><td>対象アカウント、権限、リージョン条件</td></tr><tr><td>プライベートリスト</td><td>限定相手へデータ製品を案内する</td><td>利用条件、説明、更新責任</td></tr><tr><td>Marketplace</td><td>公開データ製品の発見・提供</td><td>公開要件、契約、サポート責任</td></tr></table></div>`],
-  ['Provider と Consumer',`<p>Provider は何を共有し、いつ更新し、どうサポートするかを示します。Consumer はデータの意味、鮮度、利用条件を理解し、必要なロールで利用します。共有データのスキーマ変更や提供停止を知らせる運用も決めておきます。</p>`],
-  ['公開前のチェック',`<ul><li>列・行を必要最小限に絞っている。</li><li>機密属性に適切なマスキング・アクセス制御がある。</li><li>サンプル、説明、更新頻度、品質上の制約が明記されている。</li><li>利用条件・契約・サポート窓口が定義されている。</li><li>共有解除やデータ製品終了時の手順がある。</li></ul>`]
-  ],url:'https://docs.snowflake.com/ja/guides#collaboration'},
-  {group:'Ⅵ. データの保護と共有',title:'パフォーマンス・コスト・継続性の運用レビュー',summary:'性能、クレジット、ストレージ、復旧準備を定期点検する。',sections:[
-  ['月次運用レビュー',`<div class="table-wrap"><table><tr><th>領域</th><th>確認するもの</th><th>問い</th></tr><tr><td>Compute</td><td>Warehouse 別稼働時間・消費</td><td>アイドル、過剰サイズ、用途混在はないか</td></tr><tr><td>Query</td><td>長時間・失敗・キュー待ち</td><td>SQL 改善か、同時実行対策か</td></tr><tr><td>Storage</td><td>保持期間、クローン、履歴</td><td>必要性と費用が合っているか</td></tr><tr><td>Pipeline</td><td>遅延、エラー、再処理</td><td>欠損・重複を検出できているか</td></tr><tr><td>Recovery</td><td>復旧手順と演習記録</td><td>目標時間内に復旧できるか</td></tr></table></div>`],
-  ['代表的な誤解',`<ul><li>ウェアハウスを大きくすれば必ず安く速くなる、とは限らない。</li><li>Snowpipe は継続ロード機能だが、固定の即時性を保証するわけではない。</li><li>Stream は変更差分を無期限に保持しない。</li><li>Task を作成しただけで、実行状態・権限・失敗監視まで完了したことにはならない。</li><li>Time Travel、Fail-safe、バックアップ、レプリケーションは目的と動作が異なる。</li><li>ファイルロード成功は、業務データ品質が正しいことの証明ではない。</li></ul>`],
-  ['設計判断のまとめ',`<p>要件（遅延、SLA、RPO/RTO、機密度、費用上限）を明文化し、機能を選んだ理由と監視方法を一緒に記録します。機能の有効化だけでなく、失敗・再実行・復旧の実例を確認できる状態にしておくことが、安定運用につながります。</p>`]
-  ],url:'https://docs.snowflake.com/ja/guides'}
-  ];
-  const groups=[...new Set(chapters.map(c=>c.group))];const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  const toc=document.getElementById('toc'), root=document.getElementById('chapters');let groupMarkup='';
-groups.forEach((g,gi)=>{const items=chapters.map((c,i)=>c.group===g?`<div class="chapter-item"><a class="chapter-link" href="#chapter-${i+1}">${i+1}. ${c.title}</a><div class="section-links">${c.sections.map((s,j)=>`<a class="section-link" href="#section-${i+1}-${j+1}">${i+1}.${j+1} ${s[0]}</a>`).join('')}</div></div>`:'').join('');groupMarkup+=`<div class="group"><button class="group-toggle" aria-expanded="true">⌄　${g}</button><div class="group-list">${items}</div></div>`});toc.innerHTML=groupMarkup;
-root.innerHTML=chapters.map((c,i)=>`<article class="chapter" id="chapter-${i+1}"><header class="chapter-head"><div class="chapter-kicker">CHAPTER ${String(i+1).padStart(2,'0')} · ${c.group.replace(/^[ⅠⅡⅢⅣⅤⅥ]\. /,'')}</div><h2>${i+1}. ${c.title}</h2><p class="chapter-summary">${c.summary}</p><a class="chapter-md" href="markdown/chapters/${String(i+1).padStart(2,'0')}-chapter-${String(i+1).padStart(2,'0')}.md">この章の Markdown ↗</a></header>${c.sections.map((s,j)=>`<section class="section" id="section-${i+1}-${j+1}"><h3>${i+1}.${j+1} ${s[0]}</h3>${s[1]}</section>`).join('')}</article>`).join('');
-  document.querySelectorAll('.group-toggle').forEach(b=>b.addEventListener('click',()=>{const list=b.nextElementSibling,open=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',String(!open));b.firstChild.textContent=open?'›　':'⌄　';list.hidden=open}));
+  const chapterFiles = Array.from({length:19}, (_, i) => `markdown/chapters/${String(i+1).padStart(2,'0')}-chapter-${String(i+1).padStart(2,'0')}.md`);
+  const toc = document.getElementById('toc');
+  const root = document.getElementById('chapters');
+  const escapeHtml = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  function inlineMarkdown(value) {
+    let text = escapeHtml(value);
+    text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+    text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    return text;
+  }
+  function renderMarkdownBlock(lines) {
+    const html = [];
+    let paragraph = [];
+    const flush = () => { if (paragraph.length) { html.push(`<p>${inlineMarkdown(paragraph.join(' '))}</p>`); paragraph = []; } };
+    for (let i = 0; i < lines.length;) {
+      const line = lines[i];
+      if (!line.trim()) { flush(); i++; continue; }
+      if (line.startsWith('```')) {
+        flush(); const code = []; i++;
+        while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++]);
+        if (i < lines.length) i++;
+        html.push(`<pre><code>${escapeHtml(code.join('\n'))}</code></pre>`); continue;
+      }
+      if (line.startsWith('>')) {
+        flush(); const quote = [];
+        while (i < lines.length && lines[i].startsWith('>')) quote.push(lines[i++].replace(/^> ?/,''));
+        html.push(`<blockquote>${renderMarkdownBlock(quote)}</blockquote>`); continue;
+      }
+      if (line.startsWith('|') && i + 1 < lines.length && /^\|?\s*:?-{3,}/.test(lines[i+1])) {
+        flush(); const cells = row => row.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
+        const headers = cells(line); i += 2; const rows = [];
+        while (i < lines.length && lines[i].startsWith('|')) rows.push(cells(lines[i++]));
+        html.push(`<div class="table-wrap"><table><thead><tr>${headers.map(x=>`<th>${inlineMarkdown(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${headers.map((_,j)=>`<td>${inlineMarkdown(row[j]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); continue;
+      }
+      if (/^\s*[-*+]\s+/.test(line) || /^\s*\d+\.\s+/.test(line)) {
+        flush(); const ordered = /^\s*\d+\.\s+/.test(line), items = [];
+        while (i < lines.length && (ordered ? /^\s*\d+\.\s+/.test(lines[i]) : /^\s*[-*+]\s+/.test(lines[i]))) items.push(`<li>${inlineMarkdown(lines[i++].replace(/^\s*(?:[-*+]\s+|\d+\.\s+)/,''))}</li>`);
+        html.push(`<${ordered?'ol':'ul'}>${items.join('')}</${ordered?'ol':'ul'}>`); continue;
+      }
+      paragraph.push(line.trim()); i++;
+    }
+    flush(); return html.join('');
+  }
+  function parseChapter(markdown, index) {
+    const lines = markdown.replace(/^\uFEFF/,'').split(/\r?\n/);
+    const title = (lines.find(line=>line.startsWith('# '))||`# Chapter ${index+1}`).slice(2).trim();
+    const group = (lines.find(line=>/^>\s*分類：/.test(line))||'> 分類：Snowflake').replace(/^>\s*分類：/,'').trim();
+    const summary = lines.find(line=>line.startsWith('> ') && !line.startsWith('> 分類：'))?.replace(/^>\s*/,'').trim()||'';
+    const sections = [];
+    for (let i=0;i<lines.length;i++) if (lines[i].startsWith('## ')) {
+      const heading = lines[i].slice(3).trim(), body=[]; i++;
+      while (i<lines.length && !lines[i].startsWith('## ')) body.push(lines[i++]);
+      i--; sections.push({heading, body});
+    }
+    return {title,group,summary,sections,index};
+  }
+  function renderChapter(chapter) {
+    const n=chapter.index+1;
+    const content=chapter.sections.map((section,j)=>`<section class="section" id="section-${n}-${j+1}"><h3>${n}.${j+1} ${escapeHtml(section.heading)}</h3>${renderMarkdownBlock(section.body)}</section>`).join('');
+    return `<article class="chapter" id="chapter-${n}"><header class="chapter-head"><div class="chapter-kicker">CHAPTER ${String(n).padStart(2,'0')} · ${escapeHtml(chapter.group.replace(/^[ⅠⅡⅢⅣⅤⅥ]\. /,''))}</div><h2>${n}. ${escapeHtml(chapter.title)}</h2><p class="chapter-summary">${escapeHtml(chapter.summary)}</p></header>${content}</article>`;
+  }
+  async function loadNotes() {
+    try {
+      const chapters = await Promise.all(chapterFiles.map(async (file,index) => {
+        const response = await fetch(file);
+        if (!response.ok) throw new Error(`${file}: ${response.status}`);
+        return parseChapter(await response.text(),index);
+      }));
+      const groups=[...new Set(chapters.map(chapter=>chapter.group))]; let groupMarkup='';
+      groups.forEach(group=>{
+        const items=chapters.filter(chapter=>chapter.group===group).map(chapter=>{
+          const n=chapter.index+1;
+          return `<div class="chapter-item"><a class="chapter-link" href="#chapter-${n}">${n}. ${escapeHtml(chapter.title)}</a><div class="section-links">${chapter.sections.map((section,j)=>`<a class="section-link" href="#section-${n}-${j+1}">${n}.${j+1} ${escapeHtml(section.heading)}</a>`).join('')}</div></div>`;
+        }).join('');
+        groupMarkup+=`<div class="group"><button class="group-toggle" aria-expanded="true">⌄　${escapeHtml(group)}</button><div class="group-list">${items}</div></div>`;
+      });
+      toc.innerHTML=groupMarkup;
+      root.innerHTML=chapters.map(renderChapter).join('');
+      const navLinks=[...document.querySelectorAll('.chapter-link')];
+      const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)navLinks.forEach(a=>a.classList.toggle('active',a.hash==='#'+entry.target.id))}),{rootMargin:'-15% 0px -75%'});
+      document.querySelectorAll('.chapter').forEach(el=>observer.observe(el));
+      if(location.hash) setTimeout(()=>document.querySelector(location.hash)?.scrollIntoView(),50);
+    } catch (error) {
+      root.innerHTML='<article class="chapter"><header class="chapter-head"><h2>ノートを読み込めませんでした</h2><p>Markdown ファイルの場所と名前を確認して、ページを再読み込みしてください。</p></header></article>';
+      console.error(error);
+    }
+  }
+  loadNotes();  document.querySelectorAll('.group-toggle').forEach(b=>b.addEventListener('click',()=>{const list=b.nextElementSibling,open=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',String(!open));b.firstChild.textContent=open?'›　':'⌄　';list.hidden=open}));
   document.getElementById('expandAll').onclick=()=>document.querySelectorAll('.group-toggle').forEach(b=>{b.setAttribute('aria-expanded','true');b.firstChild.textContent='⌄　';b.nextElementSibling.hidden=false});
   document.getElementById('collapseAll').onclick=()=>document.querySelectorAll('.group-toggle').forEach(b=>{b.setAttribute('aria-expanded','false');b.firstChild.textContent='›　';b.nextElementSibling.hidden=true});
   const navLinks=[...document.querySelectorAll('.chapter-link')];const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){navLinks.forEach(a=>a.classList.toggle('active',a.hash==='#'+entry.target.id))}}),{rootMargin:'-15% 0px -75%'});document.querySelectorAll('.chapter').forEach(el=>observer.observe(el));
