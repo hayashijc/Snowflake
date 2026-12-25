@@ -21,7 +21,7 @@
   .section-links{padding:0 0 5px 7px}.section-link{display:block;padding:5px 9px;color:#9db8c1;text-decoration:none;font-size:11px;line-height:1.45;border-radius:6px}.section-link:hover{color:#fff;background:#1c3b4d}.chapter-item{margin-bottom:4px}.chapter-md{display:inline-block;margin-top:7px;color:var(--accent);font-size:12px;text-decoration:none}.chapter-md:hover{text-decoration:underline}body.present .chapter-md{display:none}</style>
 </head>
 <body>
-  <header class="top"><a class="brand" href="#top"><span class="brand-mark">SN</span>Data Platform Note</a><span class="top-spacer"></span><a class="top-link" href="contents.html">章一覧</a><a class="top-link" href="markdown/README.md">Markdown 目次</a><button id="searchOpen">用語を検索　⌘ K</button><button id="themeToggle">☾ テーマ</button><button id="presentToggle">発表モード</button></header>
+  <header class="top"><a class="brand" href="#top"><span class="brand-mark">SN</span>Data Platform Note</a></header>
   <div class="layout" id="top">
     <aside class="side"><div class="side-label">CONTENTS　6分類 / 19章</div><div class="side-actions"><button id="expandAll">すべて展開</button><button id="collapseAll">すべて収納</button></div><nav id="toc"></nav></aside>
     <main id="main">
@@ -30,7 +30,6 @@
       <div id="chapters"></div>
     </main>
   </div>
-  <div class="search-panel" id="searchPanel"><div class="search-box"><input id="searchInput" type="search" placeholder="章・用語を検索（例: Snowpipe, Role, Time Travel）"><div class="results" id="results"></div></div></div>
   <script>
   const chapters=[
   {group:'Ⅰ. Snowflake の基礎と構造',title:'Snowflake への接続：Snowsight・SnowSQL・コネクター',summary:'利用者、アプリケーション、運用スクリプトが Snowflake に接続する入口を整理する。',sections:[
@@ -171,9 +170,6 @@ root.innerHTML=chapters.map((c,i)=>`<article class="chapter" id="chapter-${i+1}"
   document.querySelectorAll('.group-toggle').forEach(b=>b.addEventListener('click',()=>{const list=b.nextElementSibling,open=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',String(!open));b.firstChild.textContent=open?'›　':'⌄　';list.hidden=open}));
   document.getElementById('expandAll').onclick=()=>document.querySelectorAll('.group-toggle').forEach(b=>{b.setAttribute('aria-expanded','true');b.firstChild.textContent='⌄　';b.nextElementSibling.hidden=false});
   document.getElementById('collapseAll').onclick=()=>document.querySelectorAll('.group-toggle').forEach(b=>{b.setAttribute('aria-expanded','false');b.firstChild.textContent='›　';b.nextElementSibling.hidden=true});
-  document.getElementById('themeToggle').onclick=()=>document.body.classList.toggle('dark');document.getElementById('presentToggle').onclick=()=>document.body.classList.toggle('present');
-  const panel=document.getElementById('searchPanel'),input=document.getElementById('searchInput'),results=document.getElementById('results');function openSearch(){panel.classList.add('open');input.focus();showResults('')}function closeSearch(){panel.classList.remove('open')};function showResults(q){const query=q.trim().toLowerCase();const hits=[];chapters.forEach((c,i)=>{if((c.title+' '+c.summary+' '+c.sections.map(s=>s[0]+' '+s[1].replace(/<[^>]*>/g,' ')).join(' ')).toLowerCase().includes(query))hits.push(`<a href="#chapter-${i+1}">${i+1}. ${c.title}<small>${c.group} · ${c.summary}</small></a>`)});results.innerHTML=hits.slice(0,12).join('')||'<small>該当する章はありません</small>';results.querySelectorAll('a').forEach(a=>a.onclick=closeSearch)}
-  document.getElementById('searchOpen').onclick=openSearch;input.oninput=()=>showResults(input.value);panel.onclick=e=>{if(e.target===panel)closeSearch()};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch()}if(e.key==='Escape')closeSearch()});
   const navLinks=[...document.querySelectorAll('.chapter-link')];const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){navLinks.forEach(a=>a.classList.toggle('active',a.hash==='#'+entry.target.id))}}),{rootMargin:'-15% 0px -75%'});document.querySelectorAll('.chapter').forEach(el=>observer.observe(el));
   if(location.hash){setTimeout(()=>document.querySelector(location.hash)?.scrollIntoView(),50)}
   </script>
