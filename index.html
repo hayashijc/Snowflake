@@ -108,6 +108,7 @@
         groupMarkup+=`<div class="group"><button class="group-toggle" aria-expanded="true">⌄　${escapeHtml(group)}</button><div class="group-list">${items}</div></div>`;
       });
       toc.innerHTML=groupMarkup;
+      toc.querySelectorAll('.group-toggle').forEach(button=>button.addEventListener('click',()=>{const list=button.nextElementSibling,open=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!open));button.firstChild.textContent=open?'›　':'⌄　';list.hidden=open}));
       root.innerHTML=chapters.map(renderChapter).join('');
       const navLinks=[...document.querySelectorAll('.chapter-link')];
       const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)navLinks.forEach(a=>a.classList.toggle('active',a.hash==='#'+entry.target.id))}),{rootMargin:'-15% 0px -75%'});
@@ -118,11 +119,9 @@
       console.error(error);
     }
   }
-  loadNotes();  document.querySelectorAll('.group-toggle').forEach(b=>b.addEventListener('click',()=>{const list=b.nextElementSibling,open=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',String(!open));b.firstChild.textContent=open?'›　':'⌄　';list.hidden=open}));
+  loadNotes();
   document.getElementById('expandAll').onclick=()=>document.querySelectorAll('.group-toggle').forEach(b=>{b.setAttribute('aria-expanded','true');b.firstChild.textContent='⌄　';b.nextElementSibling.hidden=false});
   document.getElementById('collapseAll').onclick=()=>document.querySelectorAll('.group-toggle').forEach(b=>{b.setAttribute('aria-expanded','false');b.firstChild.textContent='›　';b.nextElementSibling.hidden=true});
-  const navLinks=[...document.querySelectorAll('.chapter-link')];const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){navLinks.forEach(a=>a.classList.toggle('active',a.hash==='#'+entry.target.id))}}),{rootMargin:'-15% 0px -75%'});document.querySelectorAll('.chapter').forEach(el=>observer.observe(el));
-  if(location.hash){setTimeout(()=>document.querySelector(location.hash)?.scrollIntoView(),50)}
   </script>
 </body>
 </html>
