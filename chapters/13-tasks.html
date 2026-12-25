@@ -1,0 +1,9 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>13. Tasks・タスクグラフ・動的テーブル | Snowflake ガイドノート</title><link rel="stylesheet" href="../styles.css"></head><body><header class="top"><a href="../index.html">← Snowflake ガイドノート / 章一覧</a><a class="top-md" href="../markdown/chapters/13-chapter-13.md">この章の Markdown ↗</a></header><main class="wrap"><div class="crumb">Ⅳ. データ変更の追跡と自動処理　/　Chapter 13</div><article class="chapter"><header class="chapter-head"><div class="eyebrow">CHAPTER 13</div><h2>13. Tasks・タスクグラフ・動的テーブル</h2><p>定時実行、イベント起動、依存関係のある処理を使い分ける。</p></header><section class="section" id="section-13-1"><h3>13.1 Task の実行方式</h3><p>Task は SQL や対応するストアドプロシージャをスケジュールに従って実行したり、Stream に変更データがある場合などの条件で実行したりします。複数 Task を連結するタスクグラフでは、依存関係、並列実行、失敗時の扱いを設計できます。</p><pre><code>CREATE TASK process_orders
+  WAREHOUSE = ETL_WH
+  WHEN SYSTEM$STREAM_HAS_DATA('ORDERS_STREAM')
+AS
+  INSERT INTO CURATED_ORDERS
+  SELECT order_id, status, updated_at
+  FROM ORDERS_STREAM;</code></pre><p>これは形を示す例です。更新や削除を反映する処理では MERGE などを検討し、重複実行しても同じ結果になるよう設計します。</p></section>
+<section class="section" id="section-13-2"><h3>13.2 Stream + Task の処理フロー</h3><ol><li>データロードがステージングテーブルへ変更を入れる。</li><li>Stream が変更差分を表す。</li><li>Task が Stream のデータ有無を条件に実行する。</li><li>DML をコミットし、処理済みオフセットを進める。</li><li>実行履歴・失敗・処理件数を監視する。</li></ol></section>
+<section class="section" id="section-13-3"><h3>13.3 Task と動的テーブルの使い分け</h3><p>SQL で表せる依存クエリの結果を宣言的に継続更新したい場合は動的テーブルを検討します。処理順、分岐、外部処理、ストアドプロシージャなど細かな制御が要るなら Tasks が合う場合があります。単純な参照ロジックで十分ならビューの方が簡潔です。</p><div class="callout warn"><b>運用チェック:</b> Task の状態、有効化、所有ロールの権限、ウェアハウス、実行履歴、連続失敗時の通知を確認します。</div></section></article><nav class="nav"><a href="12-streams-cdc.html">← 前の章</a><a href="../index.html">章一覧</a><a href="14-chapter.html">次の章 →</a></nav></main></body></html>
