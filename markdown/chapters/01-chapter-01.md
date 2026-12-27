@@ -54,6 +54,13 @@ SELECT CURRENT_ROLE(), CURRENT_WAREHOUSE(), CURRENT_DATABASE(), CURRENT_SCHEMA()
 ```
 
 ## 1.3 認証と接続の基本チェック
+OAuth
+<img width="836" height="690" alt="image" src="https://github.com/user-attachments/assets/c5616250-e448-43a2-b496-bd77d506e78d" />
+
+
+
+
+
 
 ネットワークポリシーを作成する
 
