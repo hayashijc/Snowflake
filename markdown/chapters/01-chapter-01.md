@@ -26,6 +26,8 @@ REST API
 
 snow stage copy 下载上传
 
+<img width="721" height="372" alt="image" src="https://github.com/user-attachments/assets/88a95d2a-df8d-4a7f-bcc4-b2bd8c47d4d3" />
+
 Python → Connector → JDBC/ODBCドライバー → Snowflake
 Python → Connector → API → Snowflake
 Python → API → Snowflake
@@ -38,6 +40,12 @@ SQL API是特殊的REST API
 ## 1.2 セッションのコンテキスト
 
 SQL の実行時には、現在のロール、ウェアハウス、データベース、スキーマが解決に使われます。明示して確認すると、誤った環境へオブジェクトを作る事故を減らせます。
+Snowsight
+
+<img width="619" height="70" alt="image" src="https://github.com/user-attachments/assets/eee1de20-0606-4ae0-80cb-78205c188a5f" />
+
+
+
 
 ```sql
 USE ROLE ANALYST_ROLE;
