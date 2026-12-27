@@ -34,6 +34,7 @@ HTTPAPI → REST API → SQL API
 REST API是HTTPAPI的一种实现
 SQL API是特殊的REST API
 
+
 ## 1.2 セッションのコンテキスト
 
 SQL の実行時には、現在のロール、ウェアハウス、データベース、スキーマが解決に使われます。明示して確認すると、誤った環境へオブジェクトを作る事故を減らせます。
@@ -48,6 +49,17 @@ SELECT CURRENT_ROLE(), CURRENT_WAREHOUSE(), CURRENT_DATABASE(), CURRENT_SCHEMA()
 ```
 
 ## 1.3 認証と接続の基本チェック
+
+ネットワークポリシーを作成する
+
+
+
+
+
+
+
+
+
 
 - 接続先のアカウント識別子・リージョンが正しい。
 - 組織の認証方式（SSO、キーペア等）に沿っている。
