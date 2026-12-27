@@ -1,4 +1,4 @@
-# 1. Snowflake への接続：Snowsight・SnowSQL・コネクター
+<img width="721" height="372" alt="image" src="https://github.com/user-attachments/assets/b28941f1-eb95-4dd9-8f30-835657074854" /># 1. Snowflake への接続：Snowsight・SnowSQL・コネクター
 
 > 分類：Ⅰ. Snowflake の基礎と構造
 >
@@ -10,10 +10,29 @@
 
 | 手段 | 使う場面 | 設計時に見る点 |
 | --- | --- | --- |
+GUI
 | Snowsight | SQL の試行、管理、結果の確認 | 利用者のロールと既定のコンテキスト |
-| SnowSQL | 定型スクリプト、バッチ | 認証情報の安全な保管、終了コードとログ |
-| コネクター | SnowflakeCLI、アプリケーション連携、ETL/BI 接続 | ドライバー、認証方式、接続プール |
-| HTTPAPI | REST API、SQL API |
+CommandLineInterface
+| SnowSQL(**Snowflakesql**) | 定型スクリプト、バッチ | 認証情報の安全な保管、終了コードとログ |
+| SnowflakeCLI | コマンドラインインターフェイス |
+接続方式
+| コネクター | アプリケーション連携、ETL/BI 接続 | ドライバー、認証方式、接続プール |
+| HTTPAPI | Snowflake REST API、SQL API |
+
+SnowflakeCLI
+声明式编程 配置文件 CI/CD
+
+REST API
+
+snow stage copy 下载上传
+
+Python → Connector → JDBC/ODBCドライバー → Snowflake
+Python → Connector → API → Snowflake
+Python → API → Snowflake
+ 
+HTTPAPI → REST API → SQL API
+REST API是HTTPAPI的一种实现
+SQL API是特殊的REST API
 
 ## 1.2 セッションのコンテキスト
 
