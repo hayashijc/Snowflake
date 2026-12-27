@@ -59,6 +59,7 @@ OAuth
 
 <img width="694" height="336" alt="image" src="https://github.com/user-attachments/assets/f2275c30-0a51-4ed1-b1b7-d3a3b3226265" />
 
+<img width="754" height="370" alt="image" src="https://github.com/user-attachments/assets/edbd0abc-0eb8-414f-bd0c-416519f8243b" />
 
 
 
