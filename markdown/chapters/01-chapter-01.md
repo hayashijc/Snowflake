@@ -55,9 +55,12 @@ SELECT CURRENT_ROLE(), CURRENT_WAREHOUSE(), CURRENT_DATABASE(), CURRENT_SCHEMA()
 
 ## 1.3 認証と接続の基本チェック
 OAuth
+
 <img width="836" height="690" alt="image" src="https://github.com/user-attachments/assets/c5616250-e448-43a2-b496-bd77d506e78d" />
 
+重要
 <img width="694" height="336" alt="image" src="https://github.com/user-attachments/assets/f2275c30-0a51-4ed1-b1b7-d3a3b3226265" />
+
 
 <img width="754" height="370" alt="image" src="https://github.com/user-attachments/assets/edbd0abc-0eb8-414f-bd0c-416519f8243b" />
 
