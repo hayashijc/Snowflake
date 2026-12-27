@@ -1,4 +1,4 @@
-<img width="721" height="372" alt="image" src="https://github.com/user-attachments/assets/b28941f1-eb95-4dd9-8f30-835657074854" /># 1. Snowflake への接続：Snowsight・SnowSQL・コネクター
+# 1. Snowflake への接続：Snowsight・SnowSQL・コネクター
 
 > 分類：Ⅰ. Snowflake の基礎と構造
 >
@@ -40,12 +40,9 @@ SQL API是特殊的REST API
 ## 1.2 セッションのコンテキスト
 
 SQL の実行時には、現在のロール、ウェアハウス、データベース、スキーマが解決に使われます。明示して確認すると、誤った環境へオブジェクトを作る事故を減らせます。
+
 Snowsight
-
 <img width="619" height="70" alt="image" src="https://github.com/user-attachments/assets/eee1de20-0606-4ae0-80cb-78205c188a5f" />
-
-
-
 
 ```sql
 USE ROLE ANALYST_ROLE;
